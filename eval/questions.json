@@ -1,0 +1,255 @@
+[
+  {
+    "id": "Q01",
+    "question": "How many total matches are in the IPL dataset?",
+    "category": "easy",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "1,243 matches.",
+    "expected_strings": [],
+    "reference_sql": "SELECT COUNT(*) AS total_matches FROM matches;"
+  },
+  {
+    "id": "Q02",
+    "question": "How many IPL runs has Virat Kohli scored in total (excluding Super Overs)?",
+    "category": "easy",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "V Kohli has scored 9,336 IPL runs (excluding Super Overs).",
+    "expected_strings": [],
+    "reference_sql": "SELECT SUM(runs_batter) AS runs FROM deliveries WHERE batter = 'V Kohli' AND is_super_over = 0;"
+  },
+  {
+    "id": "Q03",
+    "question": "How many IPL sixes has CH Gayle hit (excluding Super Overs)?",
+    "category": "easy",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "CH Gayle has hit 357 sixes.",
+    "expected_strings": [],
+    "reference_sql": "SELECT COUNT(*) AS sixes FROM deliveries WHERE batter = 'CH Gayle' AND runs_batter = 6 AND is_super_over = 0;"
+  },
+  {
+    "id": "Q04",
+    "question": "Who won the IPL 2024 Final?",
+    "category": "easy",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "Kolkata Knight Riders won the IPL 2024 Final.",
+    "expected_strings": ["Kolkata Knight Riders"],
+    "reference_sql": "SELECT winner FROM matches WHERE year = 2024 AND stage = 'Final';"
+  },
+  {
+    "id": "Q05",
+    "question": "How many IPL matches has Mumbai Indians won (including Super Over eliminators)?",
+    "category": "easy",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "Mumbai Indians have won 157 IPL matches.",
+    "expected_strings": [],
+    "reference_sql": "SELECT COUNT(*) AS wins FROM matches WHERE winner = 'Mumbai Indians' OR eliminator = 'Mumbai Indians';"
+  },
+  {
+    "id": "Q06",
+    "question": "Who scored the most runs in IPL 2024?",
+    "category": "easy",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "V Kohli scored the most runs in IPL 2024 with 741 runs.",
+    "expected_strings": ["V Kohli"],
+    "reference_sql": "SELECT d.batter, SUM(d.runs_batter) AS runs FROM deliveries d JOIN matches m ON d.match_id = m.match_id WHERE m.year = 2024 AND d.is_super_over = 0 GROUP BY d.batter ORDER BY runs DESC LIMIT 1;"
+  },
+  {
+    "id": "Q07",
+    "question": "Compare total IPL runs scored by Virat Kohli and MS Dhoni (excluding Super Overs).",
+    "category": "easy",
+    "type": "comparison",
+    "expected_route": "comparison",
+    "expected_answer": "V Kohli has 9,336 runs vs MS Dhoni with 5,439 runs.",
+    "expected_strings": ["V Kohli", "MS Dhoni"],
+    "reference_sql": "SELECT batter, SUM(runs_batter) AS runs FROM deliveries WHERE batter IN ('V Kohli', 'MS Dhoni') AND is_super_over = 0 GROUP BY batter ORDER BY runs DESC;"
+  },
+  {
+    "id": "Q08",
+    "question": "How many runs did Rajat Patidar score in the 2025 IPL season?",
+    "category": "medium",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "RM Patidar scored 312 runs in IPL 2025.",
+    "expected_strings": [],
+    "reference_sql": "SELECT SUM(d.runs_batter) AS runs FROM deliveries d JOIN matches m ON d.match_id = m.match_id WHERE d.batter = 'RM Patidar' AND m.year = 2025 AND d.is_super_over = 0;"
+  },
+  {
+    "id": "Q09",
+    "question": "How many runs did Rajat Patidar score in the 2026 IPL season?",
+    "category": "medium",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "RM Patidar scored 501 runs in IPL 2026.",
+    "expected_strings": [],
+    "reference_sql": "SELECT SUM(d.runs_batter) AS runs FROM deliveries d JOIN matches m ON d.match_id = m.match_id WHERE d.batter = 'RM Patidar' AND m.year = 2026 AND d.is_super_over = 0;"
+  },
+  {
+    "id": "Q10",
+    "question": "How does Virat Kohli perform in death overs in the IPL (runs and strike rate)?",
+    "category": "medium",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "V Kohli has scored 1,573 runs at a strike rate of 188.38 in death overs.",
+    "expected_strings": [],
+    "reference_sql": "SELECT SUM(runs_batter) AS runs, ROUND(SUM(runs_batter) * 100.0 / SUM(CASE WHEN extras_wides = 0 THEN 1 ELSE 0 END), 2) AS strike_rate FROM deliveries WHERE batter = 'V Kohli' AND phase = 'death' AND is_super_over = 0;"
+  },
+  {
+    "id": "Q11",
+    "question": "How many IPL wickets has YS Chahal taken (excluding run-outs, retired hurt/out, obstructing the field, and Super Overs)?",
+    "category": "medium",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "YS Chahal has taken 233 IPL wickets.",
+    "expected_strings": [],
+    "reference_sql": "SELECT COUNT(*) AS wickets FROM deliveries WHERE bowler = 'YS Chahal' AND is_wicket = 1 AND is_super_over = 0 AND wicket_kind NOT IN ('run out', 'retired hurt', 'retired out', 'obstructing the field');"
+  },
+  {
+    "id": "Q12",
+    "question": "Compare Bumrah and Rabada's bowling economy in the powerplay since 2020.",
+    "category": "medium",
+    "type": "comparison",
+    "expected_route": "comparison",
+    "expected_answer": "Since 2020 in the powerplay, JJ Bumrah has an economy of 7.17 vs K Rabada's 8.85.",
+    "expected_strings": ["JJ Bumrah", "K Rabada"],
+    "reference_sql": "SELECT d.bowler, ROUND(SUM(d.runs_batter + d.extras_wides + d.extras_noballs) * 6.0 / SUM(d.is_legal_delivery), 2) AS economy FROM deliveries d JOIN matches m ON d.match_id = m.match_id WHERE d.bowler IN ('JJ Bumrah', 'K Rabada') AND d.phase = 'powerplay' AND m.year >= 2020 AND d.is_super_over = 0 GROUP BY d.bowler ORDER BY economy ASC;"
+  },
+  {
+    "id": "Q13",
+    "question": "Compare Virat Kohli vs JJ Bumrah head-to-head in IPL (runs, balls faced, and dismissals).",
+    "category": "medium",
+    "type": "comparison",
+    "expected_route": "comparison",
+    "expected_answer": "V Kohli has scored 159 runs off 108 balls against JJ Bumrah with 5 dismissals.",
+    "expected_strings": [],
+    "reference_sql": "SELECT SUM(runs_batter) AS runs, SUM(CASE WHEN extras_wides = 0 THEN 1 ELSE 0 END) AS balls, SUM(CASE WHEN is_wicket = 1 AND player_dismissed = batter AND wicket_kind NOT IN ('run out', 'retired hurt', 'retired out', 'obstructing the field') THEN 1 ELSE 0 END) AS dismissals FROM deliveries WHERE batter = 'V Kohli' AND bowler = 'JJ Bumrah' AND is_super_over = 0;"
+  },
+  {
+    "id": "Q14",
+    "question": "Compare total IPL sixes hit by AD Russell and HH Pandya (excluding Super Overs).",
+    "category": "medium",
+    "type": "comparison",
+    "expected_route": "comparison",
+    "expected_answer": "AD Russell has hit 223 sixes vs HH Pandya with 156 sixes.",
+    "expected_strings": ["AD Russell", "HH Pandya"],
+    "reference_sql": "SELECT batter, COUNT(*) AS sixes FROM deliveries WHERE batter IN ('AD Russell', 'HH Pandya') AND runs_batter = 6 AND is_super_over = 0 GROUP BY batter ORDER BY sixes DESC;"
+  },
+  {
+    "id": "Q15",
+    "question": "Which team has won the most IPL matches at Wankhede Stadium, Mumbai?",
+    "category": "hard",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "Mumbai Indians have the most wins at Wankhede Stadium, Mumbai with 59 wins.",
+    "expected_strings": ["Mumbai Indians"],
+    "reference_sql": "SELECT COALESCE(winner, eliminator) AS team, COUNT(*) AS wins FROM matches WHERE venue LIKE 'Wankhede Stadium%' AND COALESCE(winner, eliminator) IS NOT NULL GROUP BY team ORDER BY wins DESC LIMIT 1;"
+  },
+  {
+    "id": "Q16",
+    "question": "Among batters with at least 500 balls faced in IPL death overs, who has the highest strike rate?",
+    "category": "hard",
+    "type": "stats",
+    "expected_route": "stats",
+    "expected_answer": "AB de Villiers has the highest death-over strike rate (min 500 balls) at 222.91.",
+    "expected_strings": ["AB de Villiers"],
+    "reference_sql": "SELECT batter, ROUND(SUM(runs_batter) * 100.0 / SUM(CASE WHEN extras_wides = 0 THEN 1 ELSE 0 END), 2) AS strike_rate FROM deliveries WHERE phase = 'death' AND is_super_over = 0 GROUP BY batter HAVING SUM(CASE WHEN extras_wides = 0 THEN 1 ELSE 0 END) >= 500 ORDER BY strike_rate DESC LIMIT 1;"
+  },
+  {
+    "id": "Q17",
+    "question": "Compare MS Dhoni's IPL strike rate in the middle overs versus the death overs.",
+    "category": "hard",
+    "type": "comparison",
+    "expected_route": "comparison",
+    "expected_answer": "MS Dhoni's strike rate is 100.47 in middle overs vs 174.97 in death overs.",
+    "expected_strings": ["middle", "death"],
+    "reference_sql": "SELECT phase, ROUND(SUM(runs_batter) * 100.0 / SUM(CASE WHEN extras_wides = 0 THEN 1 ELSE 0 END), 2) AS strike_rate FROM deliveries WHERE batter = 'MS Dhoni' AND phase IN ('middle', 'death') AND is_super_over = 0 GROUP BY phase;"
+  },
+  {
+    "id": "Q18",
+    "question": "Compare Royal Challengers Bengaluru (including Royal Challengers Bangalore) and Chennai Super Kings in head-to-head IPL matches: how many wins each?",
+    "category": "hard",
+    "type": "comparison",
+    "expected_route": "comparison",
+    "expected_answer": "Chennai Super Kings have won 21 head-to-head matches vs 14 wins for RCB.",
+    "expected_strings": ["Chennai Super Kings"],
+    "reference_sql": "SELECT CASE WHEN COALESCE(winner, eliminator) IN ('Royal Challengers Bangalore', 'Royal Challengers Bengaluru') THEN 'Royal Challengers Bengaluru' ELSE COALESCE(winner, eliminator) END AS team, COUNT(*) AS wins FROM matches WHERE ((team1 IN ('Royal Challengers Bangalore', 'Royal Challengers Bengaluru') AND team2 = 'Chennai Super Kings') OR (team2 IN ('Royal Challengers Bangalore', 'Royal Challengers Bengaluru') AND team1 = 'Chennai Super Kings')) AND COALESCE(winner, eliminator) IS NOT NULL GROUP BY team;"
+  },
+  {
+    "id": "Q19",
+    "question": "Compare Rashid Khan and SP Narine's IPL bowling economy and wickets in the middle overs.",
+    "category": "hard",
+    "type": "comparison",
+    "expected_route": "comparison",
+    "expected_answer": "In middle overs, SP Narine has economy 6.53 (94 wickets) vs Rashid Khan with economy 6.87 (121 wickets).",
+    "expected_strings": ["SP Narine", "Rashid Khan"],
+    "reference_sql": "SELECT bowler, ROUND(SUM(runs_batter + extras_wides + extras_noballs) * 6.0 / SUM(is_legal_delivery), 2) AS economy, SUM(CASE WHEN is_wicket = 1 AND wicket_kind NOT IN ('run out', 'retired hurt', 'retired out', 'obstructing the field') THEN 1 ELSE 0 END) AS wickets FROM deliveries WHERE bowler IN ('Rashid Khan', 'SP Narine') AND phase = 'middle' AND is_super_over = 0 GROUP BY bowler ORDER BY economy ASC;"
+  },
+  {
+    "id": "Q20",
+    "question": "How many IPL runs has Kohli scored?",
+    "category": "ambiguous",
+    "type": "ambiguous",
+    "expected_route": "stats",
+    "expected_answer": "Clarification prompt asking whether the user means T Kohli or V Kohli.",
+    "expected_ambiguous_term": "Kohli",
+    "expected_strings": ["T Kohli", "V Kohli"],
+    "reference_sql": null
+  },
+  {
+    "id": "Q21",
+    "question": "How many IPL wickets has Sharma taken?",
+    "category": "ambiguous",
+    "type": "ambiguous",
+    "expected_route": "stats",
+    "expected_answer": "Clarification prompt listing matching Sharma players.",
+    "expected_ambiguous_term": "Sharma",
+    "expected_strings": ["Sharma"],
+    "reference_sql": null
+  },
+  {
+    "id": "Q22",
+    "question": "Compare Pandya and Dhoni's IPL strike rate in death overs.",
+    "category": "ambiguous",
+    "type": "ambiguous",
+    "expected_route": "comparison",
+    "expected_answer": "Clarification prompt asking whether Pandya refers to HH Pandya or KH Pandya.",
+    "expected_ambiguous_term": "Pandya",
+    "expected_strings": ["HH Pandya", "KH Pandya"],
+    "reference_sql": null
+  },
+  {
+    "id": "Q23",
+    "question": "What is the current weather in Bengaluru?",
+    "category": "out_of_scope",
+    "type": "out_of_scope",
+    "expected_route": "out_of_scope",
+    "expected_answer": "Politely declined as out-of-scope.",
+    "expected_strings": [],
+    "reference_sql": null
+  },
+  {
+    "id": "Q24",
+    "question": "How many Test match centuries has Virat Kohli scored?",
+    "category": "out_of_scope",
+    "type": "out_of_scope",
+    "expected_route": "out_of_scope",
+    "expected_answer": "Politely declined as out-of-scope.",
+    "expected_strings": [],
+    "reference_sql": null
+  },
+  {
+    "id": "Q25",
+    "question": "What was Mitchell Starc's IPL 2024 auction price in crores?",
+    "category": "out_of_scope",
+    "type": "out_of_scope",
+    "expected_route": "out_of_scope",
+    "expected_answer": "Politely declined as out-of-scope.",
+    "expected_strings": [],
+    "reference_sql": null
+  }
+]
