@@ -81,6 +81,21 @@ def _extract_sql_from_text(raw_text: str) -> str:
     return cleaned
 
 
+def _get_year_range(db_path: Path) -> tuple[int, int]:
+    """Query the min and max IPL season year present in the SQLite `matches` table."""
+    res = run_sql(
+        "SELECT MIN(year) AS min_year, MAX(year) AS max_year FROM matches",
+        db_path=db_path,
+        max_rows=1,
+    )
+    if res.ok and res.rows:
+        min_year = res.rows[0].get("min_year")
+        max_year = res.rows[0].get("max_year")
+        if min_year is not None and max_year is not None:
+            return int(min_year), int(max_year)
+    return 2008, 2026
+
+
 def build_graph(
     llm: BaseChatModel | None = None,
     db_path: Path | None = None,
@@ -91,6 +106,16 @@ def build_graph(
     model = llm or get_llm()
     resolved_db = db_path or get_settings().database_path
     schema_text = get_schema(db_path=resolved_db, sample_rows=3)
+    min_year, max_year = _get_year_range(resolved_db)
+    router_system_prompt = ROUTER_SYSTEM_PROMPT.format(
+        min_year=min_year, max_year=max_year
+    )
+    sql_writer_system_prompt = SQL_WRITER_SYSTEM_PROMPT.format(
+        min_year=min_year,
+        max_year=max_year,
+        schema=schema_text,
+        few_shot_examples=FEW_SHOT_SQL_EXAMPLES,
+    )
 
     def router_node(state: AgentState) -> dict[str, Any]:
         question = state["question"].strip()
@@ -98,7 +123,7 @@ def build_graph(
 
         response = model.invoke(
             [
-                SystemMessage(content=ROUTER_SYSTEM_PROMPT),
+                SystemMessage(content=router_system_prompt),
                 HumanMessage(
                     content=(
                         f"Recent conversation:\n{history_text}\n\n"
@@ -158,10 +183,7 @@ def build_graph(
         prev_error = state.get("error")
         retries = state.get("retries", 0)
 
-        system_prompt = SQL_WRITER_SYSTEM_PROMPT.format(
-            schema=schema_text,
-            few_shot_examples=FEW_SHOT_SQL_EXAMPLES,
-        )
+        system_prompt = sql_writer_system_prompt
 
         user_parts = [
             f"Recent conversation:\n{history_text}",

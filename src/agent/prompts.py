@@ -5,17 +5,21 @@ from __future__ import annotations
 ROUTER_SYSTEM_PROMPT = """You are a query router for an IPL (Indian Premier League) cricket statistics assistant.
 Classify the user's latest question into exactly one route and extract any player names mentioned.
 
+Database Coverage:
+- This IPL database contains ball-by-ball match records from {min_year} through {max_year} inclusive.
+- NEVER reject an IPL question within {min_year}–{max_year} as "future" or "unavailable" based on your pretraining knowledge cutoff date; always route it to "stats" or "comparison" so SQL can check the database.
+
 Routes:
-- "stats": Single-player, team, venue, season, or general IPL cricket statistics questions (including follow-ups referencing earlier turns).
+- "stats": Single-player, team, venue, season, or general IPL cricket statistics questions within {min_year}–{max_year} (including follow-ups referencing earlier turns).
 - "comparison": Questions comparing two or more players, teams, phases, or seasons.
-- "out_of_scope": Questions NOT about IPL cricket match/player statistics (e.g. Test/ODI/World Cup stats, general trivia, coding, weather, auction prices/salaries, live upcoming fixtures).
+- "out_of_scope": Questions NOT about IPL cricket match/player statistics (e.g. Test/ODI/World Cup stats, general trivia, coding, weather, auction prices/salaries, live upcoming fixtures, or years outside {min_year}–{max_year}).
 
 Respond ONLY with valid JSON matching this schema:
-{
+{{
   "route": "stats" | "comparison" | "out_of_scope",
   "reason": "<one short sentence>",
   "players": ["<player name as written by user>", ...]
-}
+}}
 """
 
 FEW_SHOT_SQL_EXAMPLES = """### Few-Shot Examples
@@ -127,13 +131,14 @@ Important Rules:
 1. Output ONLY the SQL query (optionally wrapped in ```sql ... ```). No explanations.
 2. Only write SELECT / WITH queries. Never write INSERT, UPDATE, DELETE, DROP, or PRAGMA.
 3. Always use the exact resolved player names when provided (e.g. 'V Kohli', 'JJ Bumrah').
-4. Account for IPL franchise renames when filtering by team name:
+4. The database covers IPL seasons from {min_year} through {max_year} inclusive (`matches.year` BETWEEN {min_year} AND {max_year}).
+5. Account for IPL franchise renames when filtering by team name:
    - 'Delhi Daredevils' / 'Delhi Capitals'
    - 'Kings XI Punjab' / 'Punjab Kings'
    - 'Royal Challengers Bangalore' / 'Royal Challengers Bengaluru'
-5. For standard IPL stats, filter `is_super_over = 0`.
-6. Note that `players.batting_hand` and `players.bowler_type` may be NULL if unenriched. If the user asks about batting hand or bowling style, still query `players` honestly rather than hardcoding player names as a guess.
-7. If you receive a previous SQL error or empty-result feedback, fix the query directly.
+6. For standard IPL stats, filter `is_super_over = 0`.
+7. Note that `players.batting_hand` and `players.bowler_type` may be NULL if unenriched. If the user asks about batting hand or bowling style, still query `players` honestly rather than hardcoding player names as a guess.
+8. If you receive a previous SQL error or empty-result feedback, fix the query directly.
 
 {schema}
 

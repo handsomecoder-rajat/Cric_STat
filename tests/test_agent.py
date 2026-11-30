@@ -10,8 +10,10 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langgraph.checkpoint.memory import MemorySaver
+from pydantic import Field
 
 from src.agent import ask_agent, build_graph
+from src.db import get_connection
 
 
 class ScriptedChatModel(BaseChatModel):
@@ -19,6 +21,7 @@ class ScriptedChatModel(BaseChatModel):
 
     responses: list[str]
     calls: int = 0
+    recorded_prompts: list[list[BaseMessage]] = Field(default_factory=list)
 
     @property
     def _llm_type(self) -> str:
@@ -35,6 +38,7 @@ class ScriptedChatModel(BaseChatModel):
             raise RuntimeError(
                 f"ScriptedChatModel ran out of responses at call {self.calls}"
             )
+        self.recorded_prompts.append(list(messages))
         text = self.responses[self.calls]
         self.calls += 1
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=text))])
@@ -209,3 +213,83 @@ def test_memory_saver_resets_per_turn_state(sample_db: Path) -> None:
     assert s2["retries"] == 0
     assert s2["error"] is None
     assert s2["sql_result"]["rows"] == [{"runs": 6}]
+
+
+def test_router_and_sql_prompts_include_dynamic_year_range_through_2026(
+    sample_db: Path,
+) -> None:
+    """Verify 2025/2026 IPL seasons from DB are injected so router ignores model cutoffs."""
+    conn = get_connection(sample_db)
+    try:
+        with conn:
+            conn.execute(
+                "INSERT INTO players (player_id, name, unique_name, cricinfo_id) "
+                "VALUES (?, ?, ?, ?)",
+                ("c740ea83", "RM Patidar", "RM Patidar", "823703"),
+            )
+            conn.execute(
+                "INSERT INTO matches (match_id, season, match_date, year, city, venue, team1, team2, winner) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    "202601",
+                    "2026",
+                    "2026-04-05",
+                    2026,
+                    "Bengaluru",
+                    "M Chinnaswamy Stadium",
+                    "Royal Challengers Bengaluru",
+                    "Mumbai Indians",
+                    "Royal Challengers Bengaluru",
+                ),
+            )
+            conn.execute(
+                """
+                INSERT INTO deliveries (
+                    match_id, innings_number, is_super_over, batting_team, bowling_team,
+                    over_number, phase, ball_in_over,
+                    batter, batter_id, bowler, bowler_id, non_striker, non_striker_id,
+                    runs_batter, runs_extras, runs_total,
+                    extras_wides, extras_noballs, extras_byes, extras_legbyes, extras_penalty,
+                    is_legal_delivery, is_wicket
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "202601", 1, 0, "Royal Challengers Bengaluru", "Mumbai Indians",
+                    7, "middle", 1,
+                    "RM Patidar", "c740ea83", "JJ Bumrah", "462411b3", "V Kohli", "ba607b88",
+                    6, 0, 6, 0, 0, 0, 0, 0, 1, 0,
+                ),
+            )
+    finally:
+        conn.close()
+
+    fake_llm = ScriptedChatModel(
+        responses=[
+            json.dumps(
+                {
+                    "route": "stats",
+                    "reason": "2026 IPL batter runs query within 2023-2026 coverage.",
+                    "players": ["rajat patidar"],
+                }
+            ),
+            "SELECT SUM(d.runs_batter) AS runs FROM deliveries d JOIN matches m ON d.match_id = m.match_id "
+            "WHERE d.batter = 'RM Patidar' AND m.year = 2026 AND d.is_super_over = 0;",
+            "RM Patidar scored 6 runs in IPL 2026.",
+        ]
+    )
+    graph = build_graph(llm=fake_llm, db_path=sample_db)
+    state = ask_agent("how many runs did rajat patidar scored in 2026 ipl", graph=graph)
+
+    # Router system prompt must inject dynamic DB min..max years and override cutoff assumptions
+    router_sys = fake_llm.recorded_prompts[0][0].content
+    assert "2023 through 2026" in router_sys
+    assert "pretraining knowledge cutoff" in router_sys
+
+    # SQL writer system prompt must also carry the dynamic DB year coverage
+    sql_sys = fake_llm.recorded_prompts[1][0].content
+    assert "2023 through 2026" in sql_sys
+
+    assert state["route"] == "stats"
+    assert state["resolved_players"] == {"rajat patidar": "RM Patidar"}
+    assert state["sql_result"]["rows"] == [{"runs": 6}]
+    assert "6 runs" in state["answer"]
