@@ -1,0 +1,9 @@
+# Phase 1: Setup & Data Ingestion
+python-dotenv>=1.0.1
+
+# Phase 2: Tools & Testing
+pytest>=8.0.0
+
+# Future phases will add:
+# Phase 3: langgraph, langchain-core, provider packages
+# Phase 4: streamlit, plotly, pandas
