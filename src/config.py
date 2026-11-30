@@ -25,7 +25,7 @@ SUPPORTED_PROVIDERS: tuple[str, ...] = (
 )
 
 DEFAULT_MODELS: dict[str, str] = {
-    "gemini": "gemini-2.5-flash",
+    "gemini": "gemini-3.5-flash-lite",
     "anthropic": "claude-sonnet-4-20250514",
     "openai": "gpt-4o-mini",
     "ollama": "llama3.1",
